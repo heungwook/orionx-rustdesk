@@ -1,0 +1,18 @@
+{
+  "app-name": "OrionX-Support",
+  "conn-type": "incoming",
+  "disable-account": "Y",
+  "override-settings": {
+    "custom-rendezvous-server": "www.ntsolutions.kr",
+    "relay-server": "www.ntsolutions.kr",
+    "api-server": "",
+    "key": "",
+    "allow-auto-update": "N",
+    "enable-check-update": "N",
+    "hide-server-settings": "Y",
+    "hide-network-settings": "Y",
+    "hide-proxy-settings": "Y",
+    "hide-websocket-settings": "Y",
+    "hide-remote-printer-settings": "Y"
+  }
+}

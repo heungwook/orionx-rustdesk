@@ -1,0 +1,13 @@
+{
+  "app-name": "OrionX-Manager",
+  "conn-type": "outgoing",
+  "disable-account": "Y",
+  "override-settings": {
+    "custom-rendezvous-server": "www.ntsolutions.kr",
+    "relay-server": "www.ntsolutions.kr",
+    "api-server": "",
+    "allow-auto-update": "N",
+    "enable-check-update": "N",
+    "hide-remote-printer-settings": "Y"
+  }
+}

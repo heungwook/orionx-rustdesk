@@ -1,0 +1,148 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 625f45d..ed20dc0 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -259,9 +259,10 @@ webrtc-util = { git = "https://github.com/rustdesk-org/webrtc", rev = "49c89bd8d
+ webrtc-sctp = { git = "https://github.com/rustdesk-org/webrtc", rev = "49c89bd8d30e6e62e4c1a96cee38fdc11f79ef63" }
+ 
+ [package.metadata.winres]
+-LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
+-ProductName = "RustDesk"
+-FileDescription = "RustDesk Remote Desktop"
++LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. Modified by NT Solutions Co., Ltd. AGPL-3.0."
++CompanyName = "NT Solutions Co., Ltd."
++ProductName = "OrionX Remote Support"
++FileDescription = "OrionX Remote Support"
+ OriginalFilename = "rustdesk.exe"
+ 
+ [target.'cfg(target_os="windows")'.build-dependencies]
+diff --git a/flutter/lib/desktop/pages/desktop_setting_page.dart b/flutter/lib/desktop/pages/desktop_setting_page.dart
+index 730d758..0d9217c 100644
+--- a/flutter/lib/desktop/pages/desktop_setting_page.dart
++++ b/flutter/lib/desktop/pages/desktop_setting_page.dart
+@@ -2615,6 +2615,8 @@ class _AboutState extends State<_About> {
+               SelectionArea(
+                   child: Text('${translate('ID')}: $myId')
+                       .marginSymmetric(vertical: 4.0)),
++              // OrionX: RustDesk's privacy statement covers its public servers, not ours.
++              if (!bind.isCustomClient())
+               InkWell(
+                   onTap: () {
+                     launchUrlString('https://rustdesk.com/privacy.html');
+@@ -2625,12 +2627,26 @@ class _AboutState extends State<_About> {
+                   ).marginSymmetric(vertical: 4.0)),
+               InkWell(
+                   onTap: () {
+-                    launchUrlString('https://rustdesk.com');
++                    // OrionX: our editions point at the support page.
++                    launchUrlString(bind.isCustomClient()
++                        ? 'https://www.ntsolutions.kr/support/'
++                        : 'https://rustdesk.com');
+                   },
+                   child: Text(
+                     translate('Website'),
+                     style: linkStyle,
+                   ).marginSymmetric(vertical: 4.0)),
++              // OrionX: AGPL-3.0 source of this build.
++              if (bind.isCustomClient())
++                InkWell(
++                    onTap: () {
++                      launchUrlString(
++                          'https://github.com/heungwook/orionx-rustdesk');
++                    },
++                    child: Text(
++                      'Source code (AGPL-3.0)',
++                      style: linkStyle,
++                    ).marginSymmetric(vertical: 4.0)),
+               Container(
+                 decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
+                 padding:
+@@ -2643,7 +2659,7 @@ class _AboutState extends State<_About> {
+                         crossAxisAlignment: CrossAxisAlignment.start,
+                         children: [
+                           Text(
+-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
++                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n${bind.isCustomClient() ? 'Modified by NT Solutions Co., Ltd. Licensed under the AGPL-3.0.\n' : ''}$license',
+                             style: const TextStyle(color: Colors.white),
+                           ),
+                           Text(
+diff --git a/flutter/windows/runner/Runner.rc b/flutter/windows/runner/Runner.rc
+index 88d1854..465653a 100644
+--- a/flutter/windows/runner/Runner.rc
++++ b/flutter/windows/runner/Runner.rc
+@@ -89,13 +89,13 @@ BEGIN
+     BEGIN
+         BLOCK "040904e4"
+         BEGIN
+-            VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\0"
+-            VALUE "FileDescription", "RustDesk Remote Desktop" "\0"
++            VALUE "CompanyName", "NT Solutions Co., Ltd." "\0"
++            VALUE "FileDescription", "OrionX Remote Support" "\0"
+             VALUE "FileVersion", VERSION_AS_STRING "\0"
+             VALUE "InternalName", "rustdesk" "\0"
+-            VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved." "\0"
++            VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. Modified by NT Solutions Co., Ltd. AGPL-3.0." "\0"
+             VALUE "OriginalFilename", "rustdesk.exe" "\0"
+-            VALUE "ProductName", "RustDesk" "\0"
++            VALUE "ProductName", "OrionX Remote Support" "\0"
+             VALUE "ProductVersion", VERSION_AS_STRING "\0"
+         END
+     END
+diff --git a/libs/portable/Cargo.toml b/libs/portable/Cargo.toml
+index 2074525..293cbf0 100644
+--- a/libs/portable/Cargo.toml
++++ b/libs/portable/Cargo.toml
+@@ -27,10 +27,11 @@ windows = { version = "0.61", features = [
+ native-windows-gui = {version = "1.0", default-features = false, features = ["animation-timer", "image-decoder"]}
+ 
+ [package.metadata.winres]
+-LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
+-ProductName = "RustDesk"
++LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. Modified by NT Solutions Co., Ltd. AGPL-3.0."
++CompanyName = "NT Solutions Co., Ltd."
++ProductName = "OrionX Remote Support"
+ OriginalFilename = "rustdesk.exe"
+-FileDescription = "RustDesk Remote Desktop"
++FileDescription = "OrionX Remote Support"
+ #ProductVersion = ""
+ 
+ [target.'cfg(target_os="windows")'.build-dependencies]
+diff --git a/src/common.rs b/src/common.rs
+index 4bc5bc2..0845248 100644
+--- a/src/common.rs
++++ b/src/common.rs
+@@ -2609,7 +2609,9 @@ pub fn read_custom_client(config: &str) {
+         log::error!("Failed to decode custom client config");
+         return;
+     };
+-    const KEY: &str = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM=";
++    // OrionX: custom.txt is verified with our own config-signing key, not RustDesk's.
++    // Release key; its private half is in the Mac login keychain (orionx-rustdesk-config-signing).
++    const KEY: &str = "lDv90nqR1bcTSXHm+MBo8JE96a4p/bSgvG6rP6N+FyI=";
+     let Some(pk) = get_rs_pk(KEY) else {
+         log::error!("Failed to parse public key of custom client");
+         return;
+diff --git a/src/platform/windows.rs b/src/platform/windows.rs
+index a09783d..e493ec1 100644
+--- a/src/platform/windows.rs
++++ b/src/platform/windows.rs
+@@ -1786,7 +1786,7 @@ reg add {subkey} /f /v DisplayVersion /t REG_SZ /d \"{version}\"
+ reg add {subkey} /f /v Version /t REG_SZ /d \"{version}\"
+ reg add {subkey} /f /v BuildDate /t REG_SZ /d \"{build_date}\"
+ reg add {subkey} /f /v InstallLocation /t REG_SZ /d \"{path}\"
+-reg add {subkey} /f /v Publisher /t REG_SZ /d \"{app_name}\"
++reg add {subkey} /f /v Publisher /t REG_SZ /d \"NT Solutions Co., Ltd.\"
+ reg add {subkey} /f /v VersionMajor /t REG_DWORD /d {version_major}
+ reg add {subkey} /f /v VersionMinor /t REG_DWORD /d {version_minor}
+ reg add {subkey} /f /v VersionBuild /t REG_DWORD /d {version_build}
+@@ -2172,6 +2172,10 @@ pub fn prepare_custom_client_update() -> ResultType<bool> {
+ }
+ 
+ pub fn get_license_from_exe_name() -> ResultType<CustomServer> {
++    // OrionX: our editions take the server from custom.txt only, never from the file name.
++    if crate::common::is_custom_client() {
++        bail!("server settings from the exe name are disabled in this build");
++    }
+     let mut exe = std::env::current_exe()?.to_str().unwrap_or("").to_owned();
+     // if defined portable appname entry, replace original executable name with it.
+     if let Ok(portable_exe) = std::env::var(PORTABLE_APPNAME_RUNTIME_ENV_KEY) {

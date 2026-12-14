@@ -2615,6 +2615,8 @@ class _AboutState extends State<_About> {
               SelectionArea(
                   child: Text('${translate('ID')}: $myId')
                       .marginSymmetric(vertical: 4.0)),
+              // OrionX: RustDesk's privacy statement covers its public servers, not ours.
+              if (!bind.isCustomClient())
               InkWell(
                   onTap: () {
                     launchUrlString('https://rustdesk.com/privacy.html');
@@ -2625,12 +2627,26 @@ class _AboutState extends State<_About> {
                   ).marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com');
+                    // OrionX: our editions point at the support page.
+                    launchUrlString(bind.isCustomClient()
+                        ? 'https://www.ntsolutions.kr/support/'
+                        : 'https://rustdesk.com');
                   },
                   child: Text(
                     translate('Website'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
+              // OrionX: AGPL-3.0 source of this build.
+              if (bind.isCustomClient())
+                InkWell(
+                    onTap: () {
+                      launchUrlString(
+                          'https://github.com/heungwook/orionx-rustdesk');
+                    },
+                    child: Text(
+                      'Source code (AGPL-3.0)',
+                      style: linkStyle,
+                    ).marginSymmetric(vertical: 4.0)),
               Container(
                 decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
                 padding:
@@ -2643,7 +2659,7 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
+                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n${bind.isCustomClient() ? 'Modified by NT Solutions Co., Ltd. Licensed under the AGPL-3.0.\n' : ''}$license',
                             style: const TextStyle(color: Colors.white),
                           ),
                           Text(
